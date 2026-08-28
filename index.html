@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ivalua — Sort the Do's &amp; Don'ts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B2A4A;
+    --ink-soft:#4A5872;
+    --paper:#FAF9F5;
+    --paper-line:#E4E1D8;
+    --do:#7CB342;
+    --do-deep:#5C8A2E;
+    --do-wash:#EEF5E4;
+    --dont:#E39B2B;
+    --dont-deep:#B87A1A;
+    --dont-wash:#FCF1DF;
+    --teal:#0F6E6E;
+    --card:#FFFFFF;
+    --shadow: 0 10px 24px -12px rgba(27,42,74,0.35);
+  }
+
+  *{ box-sizing:border-box; }
+
+  html,body{
+    margin:0; padding:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Noto Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+    font-size:13px;
+  }
+
+  .wrap{
+    max-width:660px;
+    margin:0 auto;
+    padding:16px 16px 22px;
+  }
+
+  /* ---------- Header ---------- */
+  .eyebrow{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    font-size:10px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--teal);
+    font-weight:700;
+    margin-bottom:6px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:13px; height:2px;
+    background:var(--teal);
+    display:inline-block;
+  }
+
+  h1{
+    font-family:'Noto Sans', -apple-system, sans-serif;
+    font-size:20px;
+    line-height:1.2;
+    margin:0 0 6px;
+    color:var(--ink);
+    font-weight:700;
+  }
+
+  .sub{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    max-width:600px;
+    line-height:1.45;
+    margin:0 0 14px;
+  }
+
+  /* ---------- Progress ---------- */
+  .status-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+    margin-bottom:14px;
+  }
+  .progress-track{
+    flex:1 1 200px;
+    height:6px;
+    border-radius:8px;
+    background:var(--paper-line);
+    overflow:hidden;
+    position:relative;
+  }
+  .progress-fill{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg, var(--do), var(--teal));
+    border-radius:8px;
+    transition:width .45s cubic-bezier(.4,0,.2,1);
+  }
+  .progress-label{
+    font-size:11.5px;
+    font-weight:600;
+    color:var(--ink-soft);
+    white-space:nowrap;
+  }
+  .mistakes{
+    font-size:11.5px;
+    color:var(--ink-soft);
+    white-space:nowrap;
+  }
+  .mistakes b{ color:var(--dont-deep); }
+
+  /* ---------- Tray of cards to sort ---------- */
+  .tray{
+    background:var(--card);
+    border:1px solid var(--paper-line);
+    border-radius:12px;
+    padding:12px;
+    margin-bottom:14px;
+    min-height:70px;
+  }
+  .tray-label{
+    font-size:10px;
+    font-weight:700;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin-bottom:8px;
+  }
+  .tray-cards{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    min-height:48px;
+  }
+
+  /* ---------- Card ---------- */
+  .card{
+    position:relative;
+    width:calc(33.333% - 6px);
+    padding:9px 11px 10px;
+    background:var(--card);
+    border:1px solid var(--paper-line);
+    border-radius:9px;
+    box-shadow: 0 3px 8px -4px rgba(27,42,74,0.25);
+    cursor:grab;
+    font-size:12px;
+    line-height:1.35;
+    color:var(--ink);
+    user-select:none;
+    touch-action:none;
+    transition: box-shadow .15s ease, transform .15s ease;
+  }
+  .card::before{
+    content:"";
+    position:absolute;
+    top:0; right:0;
+    width:0; height:0;
+    border-style:solid;
+    border-width:0 11px 11px 0;
+    border-color:transparent var(--paper) transparent transparent;
+    filter: drop-shadow(-1px 1px 1px rgba(27,42,74,0.12));
+  }
+  .card:hover{
+    box-shadow: 0 8px 18px -8px rgba(27,42,74,0.35);
+    transform:translateY(-2px);
+  }
+  .card.dragging{
+    position:fixed;
+    z-index:999;
+    cursor:grabbing;
+    box-shadow: var(--shadow);
+    transform:scale(1.04) rotate(-1.5deg);
+    opacity:0.98;
+    pointer-events:none;
+  }
+  .card.placed{
+    cursor:default;
+    width:auto;
+    padding-right:30px;
+  }
+  .card.shake{
+    animation: shake .38s ease;
+  }
+  @keyframes shake{
+    0%,100%{ transform:translateX(0); }
+    20%{ transform:translateX(-7px); }
+    40%{ transform:translateX(6px); }
+    60%{ transform:translateX(-4px); }
+    80%{ transform:translateX(3px); }
+  }
+  .badge{
+    position:absolute;
+    top:8px; right:8px;
+    width:17px; height:17px;
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .badge svg{ width:10px; height:10px; }
+
+  @media (max-width:520px){
+    .card{ width:calc(50% - 5px); }
+  }
+
+  /* ---------- Drop zones ---------- */
+  .zones{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+  }
+  @media (max-width:480px){
+    .zones{ grid-template-columns:1fr; }
+    .card{ width:calc(50% - 5px); }
+  }
+
+  .zone{
+    border-radius:12px;
+    padding:11px 12px;
+    min-height:96px;
+    border:2px dashed transparent;
+    transition: border-color .15s ease, background .15s ease;
+    display:flex;
+    flex-direction:column;
+  }
+  .zone.do{ background:var(--do-wash); }
+  .zone.dont{ background:var(--dont-wash); }
+  .zone.drag-over.do{ border-color:var(--do-deep); background:#E3F1D4; }
+  .zone.drag-over.dont{ border-color:var(--dont-deep); background:#FBE7C7; }
+
+  .zone-head{
+    display:flex;
+    align-items:center;
+    gap:7px;
+    margin-bottom:9px;
+  }
+  .zone-icon{
+    width:22px; height:22px;
+    border-radius:6px;
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+  }
+  .zone.do .zone-icon{ background:var(--do); }
+  .zone.dont .zone-icon{ background:var(--dont); }
+  .zone-icon svg{ width:12px; height:12px; stroke:#fff; }
+
+  .zone-title{
+    font-family:'Noto Sans', sans-serif;
+    font-weight:700;
+    font-size:14px;
+  }
+  .zone.do .zone-title{ color:var(--do-deep); }
+  .zone.dont .zone-title{ color:var(--dont-deep); }
+
+  .zone-count{
+    margin-left:auto;
+    font-size:10.5px;
+    font-weight:700;
+    color:var(--ink-soft);
+    background:rgba(255,255,255,0.7);
+    border-radius:20px;
+    padding:2px 8px;
+  }
+
+  .zone-cards{
+    display:flex;
+    flex-direction:column;
+    gap:7px;
+    flex:1;
+  }
+  .zone-empty{
+    font-size:11.5px;
+    color:var(--ink-soft);
+    font-style:italic;
+    opacity:.7;
+    padding:4px 2px;
+  }
+
+  /* ---------- Controls ---------- */
+  .controls{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:14px;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  .hint{
+    font-size:11px;
+    color:var(--ink-soft);
+  }
+  button.reset{
+    border:1px solid var(--paper-line);
+    background:#fff;
+    color:var(--ink-soft);
+    font-size:11.5px;
+    font-weight:600;
+    padding:7px 13px;
+    border-radius:7px;
+    cursor:pointer;
+    transition:.15s ease;
+  }
+  button.reset:hover{
+    border-color:var(--ink-soft);
+    color:var(--ink);
+  }
+
+  /* ---------- Completion banner ---------- */
+  .done-banner{
+    display:none;
+    margin-top:14px;
+    background:var(--ink);
+    color:#fff;
+    border-radius:12px;
+    padding:16px 18px;
+    text-align:center;
+  }
+  .done-banner.show{ display:block; animation:rise .4s ease; }
+  @keyframes rise{
+    from{ opacity:0; transform:translateY(10px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+  .done-banner h2{
+    font-family:'Noto Sans', sans-serif;
+    margin:0 0 4px;
+    font-size:16px;
+  }
+  .done-banner p{
+    margin:0;
+    font-size:12px;
+    opacity:.85;
+  }
+  .done-banner .stars{
+    font-size:17px;
+    margin-bottom:6px;
+    letter-spacing:3px;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="eyebrow">Ivalua Foundations · Wrap-up activity</div>
+  <h1>Sort each action: Do or Don't?</h1>
+  <p class="sub">Drag every card into the correct bin. Some are habits worth keeping, others are the mistakes that cause the most rework in Ivalua — figure out which is which.</p>
+
+  <div class="status-row">
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-label" id="progressLabel">0 / 9 sorted</div>
+    <div class="mistakes" id="mistakesLabel"></div>
+  </div>
+
+  <div class="tray">
+    <div class="tray-label">Cards to sort</div>
+    <div class="tray-cards" id="tray"></div>
+  </div>
+
+  <div class="zones">
+    <div class="zone do" data-zone="do">
+      <div class="zone-head">
+        <div class="zone-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+        </div>
+        <div class="zone-title">Do</div>
+        <div class="zone-count" id="doCount">0</div>
+      </div>
+      <div class="zone-cards" id="doZone">
+        <div class="zone-empty">Drop the good habits here</div>
+      </div>
+    </div>
+
+    <div class="zone dont" data-zone="dont">
+      <div class="zone-head">
+        <div class="zone-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </div>
+        <div class="zone-title">Don't</div>
+        <div class="zone-count" id="dontCount">0</div>
+      </div>
+      <div class="zone-cards" id="dontZone">
+        <div class="zone-empty">Drop the mistakes to avoid here</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="hint">Tip: on touch screens, press and hold a card, then drag it into a bin.</div>
+    <button class="reset" id="resetBtn">↺ Shuffle &amp; restart</button>
+  </div>
+
+  <div class="done-banner" id="doneBanner">
+    <div class="stars" id="doneStars"></div>
+    <h2 id="doneTitle">All sorted!</h2>
+    <p id="doneText"></p>
+  </div>
+
+</div>
+
+<script>
+(function(){
+
+  const ITEMS = [
+    { id:1, text:"Check the homepage dashboard to follow up on pending actions", cat:"do" },
+    { id:2, text:"Log in using the correct Ivalua profile if you have a linked account", cat:"do" },
+    { id:3, text:"Review alerts to ensure your actions comply with system rules", cat:"do" },
+    { id:4, text:"Delegate your actions to another user for a defined period of time if needed", cat:"do" },
+    { id:5, text:"Use favorites to easily access frequently used pages", cat:"do" },
+    { id:6, text:"Forget to update profile settings when address, organization or user context changes", cat:"dont" },
+    { id:7, text:"Forget that the default address will automatically be used when a Purchase Order is created", cat:"dont" },
+    { id:8, text:"Confuse invoice tracking in Ivalua with invoice processing in SAP VIM", cat:"dont" },
+    { id:9, text:"Forget to delegate your approvals when you are on vacation", cat:"dont" },
+  ];
+
+  const tray = document.getElementById('tray');
+  const doZone = document.getElementById('doZone');
+  const dontZone = document.getElementById('dontZone');
+  const progressFill = document.getElementById('progressFill');
+  const progressLabel = document.getElementById('progressLabel');
+  const mistakesLabel = document.getElementById('mistakesLabel');
+  const doCount = document.getElementById('doCount');
+  const dontCount = document.getElementById('dontCount');
+  const doneBanner = document.getElementById('doneBanner');
+  const doneStars = document.getElementById('doneStars');
+  const doneTitle = document.getElementById('doneTitle');
+  const doneText = document.getElementById('doneText');
+  const resetBtn = document.getElementById('resetBtn');
+  const zoneEls = Array.from(document.querySelectorAll('.zone'));
+
+  let sortedCount = 0;
+  let mistakes = 0;
+  let activeCard = null;
+  let activePointerId = null;
+  let offsetX = 0, offsetY = 0;
+
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i=a.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i],a[j]] = [a[j],a[i]];
+    }
+    return a;
+  }
+
+  function checkIcon(){
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+  }
+
+  function buildCard(item){
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.dataset.id = item.id;
+    card.dataset.cat = item.cat;
+    card.textContent = item.text;
+    card.addEventListener('pointerdown', onPointerDown);
+    return card;
+  }
+
+  function init(){
+    tray.innerHTML = '';
+    doZone.innerHTML = '<div class="zone-empty">Drop the good habits here</div>';
+    dontZone.innerHTML = '<div class="zone-empty">Drop the mistakes to avoid here</div>';
+    sortedCount = 0;
+    mistakes = 0;
+    doneBanner.classList.remove('show');
+    shuffle(ITEMS).forEach(item => tray.appendChild(buildCard(item)));
+    updateStatus();
+  }
+
+  function updateStatus(){
+    progressFill.style.width = (sortedCount/ITEMS.length*100) + '%';
+    progressLabel.textContent = sortedCount + ' / ' + ITEMS.length + ' sorted';
+    mistakesLabel.innerHTML = mistakes > 0 ? ('Attempts off target: <b>' + mistakes + '</b>') : '';
+    doCount.textContent = doZone.querySelectorAll('.card').length;
+    dontCount.textContent = dontZone.querySelectorAll('.card').length;
+
+    const doEmpty = doZone.querySelector('.zone-empty');
+    if (doZone.querySelectorAll('.card').length && doEmpty) doEmpty.remove();
+    const dontEmpty = dontZone.querySelector('.zone-empty');
+    if (dontZone.querySelectorAll('.card').length && dontEmpty) dontEmpty.remove();
+
+    if (sortedCount === ITEMS.length){
+      const perfect = mistakes === 0;
+      doneStars.textContent = perfect ? '★★★' : (mistakes <= 2 ? '★★☆' : '★☆☆');
+      doneTitle.textContent = perfect ? 'Perfect sort!' : 'Nice work — all sorted!';
+      doneText.textContent = perfect
+        ? 'You placed all 9 actions correctly on the first try. You know your Do\'s from your Don\'ts.'
+        : 'You got there with ' + mistakes + ' misplaced attempt' + (mistakes === 1 ? '' : 's') + '. Reset to try for a clean run.';
+      doneBanner.classList.add('show');
+    }
+  }
+
+  function onPointerDown(e){
+    const card = e.currentTarget;
+    if (card.classList.contains('placed')) return;
+    e.preventDefault();
+    activeCard = card;
+    activePointerId = e.pointerId;
+    const rect = card.getBoundingClientRect();
+    offsetX = e.clientX - rect.left;
+    offsetY = e.clientY - rect.top;
+
+    card.style.width = rect.width + 'px';
+    card.style.left = rect.left + 'px';
+    card.style.top = rect.top + 'px';
+    card.classList.add('dragging');
+    card.setPointerCapture(activePointerId);
+
+    card.addEventListener('pointermove', onPointerMove);
+    card.addEventListener('pointerup', onPointerUp);
+    card.addEventListener('pointercancel', onPointerUp);
+  }
+
+  function onPointerMove(e){
+    if (!activeCard || e.pointerId !== activePointerId) return;
+    activeCard.style.left = (e.clientX - offsetX) + 'px';
+    activeCard.style.top = (e.clientY - offsetY) + 'px';
+
+    zoneEls.forEach(z => {
+      const r = z.getBoundingClientRect();
+      const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      z.classList.toggle('drag-over', inside);
+    });
+  }
+
+  function onPointerUp(e){
+    if (!activeCard || e.pointerId !== activePointerId) return;
+    const card = activeCard;
+    card.removeEventListener('pointermove', onPointerMove);
+    card.removeEventListener('pointerup', onPointerUp);
+    card.removeEventListener('pointercancel', onPointerUp);
+
+    let dropZone = null;
+    zoneEls.forEach(z => {
+      const r = z.getBoundingClientRect();
+      if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom){
+        dropZone = z;
+      }
+      z.classList.remove('drag-over');
+    });
+
+    card.classList.remove('dragging');
+    card.style.position = '';
+    card.style.left = '';
+    card.style.top = '';
+    card.style.width = '';
+
+    if (dropZone){
+      const targetCat = dropZone.dataset.zone;
+      if (targetCat === card.dataset.cat){
+        card.classList.add('placed');
+        const badge = document.createElement('div');
+        badge.className = 'badge';
+        badge.style.background = targetCat === 'do' ? 'var(--do-deep)' : 'var(--dont-deep)';
+        badge.innerHTML = checkIcon();
+        card.appendChild(badge);
+        (targetCat === 'do' ? doZone : dontZone).appendChild(card);
+        sortedCount++;
+        updateStatus();
+      } else {
+        mistakes++;
+        tray.appendChild(card);
+        card.classList.add('shake');
+        setTimeout(() => card.classList.remove('shake'), 400);
+        updateStatus();
+      }
+    } else {
+      tray.appendChild(card);
+    }
+
+    activeCard = null;
+    activePointerId = null;
+  }
+
+  resetBtn.addEventListener('click', init);
+
+  init();
+})();
+</script>
+
+</body>
+</html>
